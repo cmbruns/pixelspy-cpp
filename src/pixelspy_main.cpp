@@ -288,8 +288,8 @@ int main(int argc, char** argv) {
             DecodedImage img = load_image_rgb(
                 file.toLocal8Bit().constData());
             if (!img.ok) {
-                main_window.statusBar()->showMessage(
-                    "Could not load " + file, 5000);
+                QMessageBox::warning(&main_window, "PixelSpy",
+                    "Sorry, could not load " + file);
                 return;
             }
             main_window.setWindowFilePath(file);
@@ -451,9 +451,12 @@ int main(int argc, char** argv) {
                         win2->raise();
                         win2->activateWindow();
                     }
-                    main_window.hide();
+                    QTimer::singleShot(100, &main_window,
+                        [&main_window] { main_window.hide(); });
                 }, Qt::SingleShotConnection);
+            disable_window_animation(win2);
             win2->show();
+            main_window.raise();
             mark("GL MainWindow shown (raster still up)");
             return;
         }
