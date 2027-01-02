@@ -342,7 +342,6 @@ int main(int argc, char** argv) {
     // PIXELSPY_RASTER_FIRST=1 restores provisional path.
 #if !ENABLE_TWO_WINDOW_FIRST_LIGHT
     if (!std::getenv("PIXELSPY_TINY_GL")) {
-#endif
         auto* gl_widget = new ImageWidgetGL;
         gl_widget_ptr = gl_widget;
         if (path)
@@ -359,8 +358,6 @@ int main(int argc, char** argv) {
         QObject::connect(gl_widget, &QOpenGLWidget::frameSwapped,
             &main_window, [] { mark("GL first frameSwapped"); },
             Qt::SingleShotConnection);
-    }
-#if !ENABLE_TWO_WINDOW_FIRST_LIGHT
     }
 #endif
     raster->on_first_paint = [&] {
