@@ -100,6 +100,7 @@ RawGl load_raw_gl();
 #include "image_widget_gl.h"
 #include "recent_file.h"
 #include "version.h"
+#include "feature_toggles.h"
 #include "jpeg_load.h"
 #include "native_gl.h"
 
@@ -339,9 +340,9 @@ int main(int argc, char** argv) {
     // place.  Raster provisional caused whole-window flicker on
     // swap (green flash, window gone, red final; 2027-01-02).
     // PIXELSPY_RASTER_FIRST=1 restores provisional path.
-    if (!std::getenv("PIXELSPY_RASTER_FIRST")
-        && !std::getenv("PIXELSPY_TWO_WINDOWS")
-        && !std::getenv("PIXELSPY_TINY_GL")) {
+#if !ENABLE_TWO_WINDOW_FIRST_LIGHT
+    if (!std::getenv("PIXELSPY_TINY_GL")) {
+#endif
         auto* gl_widget = new ImageWidgetGL;
         gl_widget_ptr = gl_widget;
         if (path)
@@ -359,6 +360,9 @@ int main(int argc, char** argv) {
             &main_window, [] { mark("GL first frameSwapped"); },
             Qt::SingleShotConnection);
     }
+#if !ENABLE_TWO_WINDOW_FIRST_LIGHT
+    }
+#endif
     raster->on_first_paint = [&] {
         if (exit_after_first_light) { app.exit(0); return; }
         if (std::getenv("PIXELSPY_TINY_GL")) {
@@ -382,7 +386,7 @@ int main(int argc, char** argv) {
                 }, Qt::SingleShotConnection);
             return;
         }
-        if (std::getenv("PIXELSPY_TWO_WINDOWS")) {
+        if (ENABLE_TWO_WINDOW_FIRST_LIGHT) {
             // Second MainWindow with GL, same geometry; hide
             // raster window only after GL frameSwapped.
             auto* win2 = new QMainWindow;
@@ -400,10 +404,56 @@ int main(int argc, char** argv) {
                 win2->setWindowFilePath(
                     QString::fromLocal8Bit(path));
             win2->setGeometry(main_window.geometry());
+            win2->setWindowState(main_window.windowState());
+            ui2->actionOpen->setIcon(win2->style()->standardIcon(
+                QStyle::SP_DialogOpenButton));
+            ui2->actionSave_As->setIcon(
+                win2->style()->standardIcon(
+                    QStyle::SP_DialogSaveButton));
+            QObject::connect(ui2->actionExit,
+                &QAction::triggered, &app, &QApplication::quit);
+            QObject::connect(ui2->actionOpen,
+                &QAction::triggered, win2, [&, win2] {
+                    QString file = QFileDialog::getOpenFileName(
+                        win2, "Open Image", QString(),
+                        "Images (*.jpg *.jpeg);;All Files (*)");
+                    if (!file.isEmpty()) load_file(file);
+                });
+            QObject::connect(ui2->actionZoom_In,
+                &QAction::triggered, win2, [&] {
+                    if (gl_widget_ptr)
+                        gl_widget_ptr->zoom_relative(1.10);
+                });
+            QObject::connect(ui2->actionZoom_Out,
+                &QAction::triggered, win2, [&] {
+                    if (gl_widget_ptr)
+                        gl_widget_ptr->zoom_relative(1.0 / 1.10);
+                });
+            QObject::connect(gl2, &ImageWidgetGL::hover_pixel,
+                win2, [win2](int px, int py) {
+                    win2->statusBar()->showMessage(
+                        QString("image pixel = [%1, %2]")
+                            .arg(px).arg(py), 2000);
+                });
+            if (path) {
+                auto* sl2 = new QLabel(QString("%1x%2")
+                    .arg(decoded.width).arg(decoded.height));
+                sl2->setMinimumWidth(60);
+                sl2->setAlignment(Qt::AlignRight
+                                  | Qt::AlignVCenter);
+                win2->statusBar()->addPermanentWidget(sl2);
+                size_label = sl2;
+            }
+            new RecentFileList(load_file, "recent_files",
+                               ui2->menuOpen_Recent);
             QObject::connect(gl2,
                 &QOpenGLWidget::frameSwapped, win2,
-                [&main_window] {
+                [&main_window, win2] {
                     mark("GL window swapped, hiding raster window");
+                    if (main_window.isActiveWindow()) {
+                        win2->raise();
+                        win2->activateWindow();
+                    }
                     main_window.hide();
                 }, Qt::SingleShotConnection);
             win2->show();
