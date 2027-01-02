@@ -228,6 +228,8 @@ int main(int argc, char** argv) {
     // after first light.  Costs setupUi before light; gains no
     // window jump and surface-sync with python version.
     QMainWindow main_window;
+    if (std::getenv("PIXELSPY_NATIVE_WINDOW"))
+        main_window.setAttribute(Qt::WA_NativeWindow);
     Ui::MainWindow ui;
     ui.setupUi(&main_window);
     mark("setupUi done");
