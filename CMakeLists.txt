@@ -173,11 +173,11 @@ get_target_property(_qmake Qt6::qmake IMPORTED_LOCATION)
 get_filename_component(_qt_bin ${_qmake} DIRECTORY)
 target_compile_definitions(pixelspy PRIVATE
   PIXELSPY_QT_PLUGIN_DIR="${_qt_bin}/../plugins")
-    target_link_libraries(pixelspy PRIVATE dwmapi jpeg_load
+    target_link_libraries(pixelspy PRIVATE $<$<PLATFORM_ID:Windows>:dwmapi> jpeg_load
                           Qt6::Widgets Qt6::OpenGLWidgets
                           OpenGL::GL)
     if(UNIX AND NOT APPLE)
-      target_link_libraries(pixelspy PRIVATE dwmapi X11)
+      target_link_libraries(pixelspy PRIVATE $<$<PLATFORM_ID:Windows>:dwmapi> X11)
     endif()
     # A/B variant: QGuiApplication + QOpenGLWindow, no Widgets.
     # First light only; structure bolts on after.
