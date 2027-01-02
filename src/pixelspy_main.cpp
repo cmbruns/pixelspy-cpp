@@ -101,7 +101,7 @@ RawGl load_raw_gl();
 #include "recent_file.h"
 #include "version.h"
 #include "feature_toggles.h"
-#include "jpeg_load.h"
+#include "image_load.h"
 #include "native_gl.h"
 
 using Clock = std::chrono::steady_clock;
@@ -197,7 +197,7 @@ int main(int argc, char** argv) {
     DecodedImage decoded;
     std::thread loader([&] {
         if (path) {
-            decoded = load_jpeg_rgb(path);
+            decoded = load_image_rgb(path);
             mark("decoded (loader thread)");
         }
     });
@@ -285,7 +285,7 @@ int main(int argc, char** argv) {
     std::function<void(const QString&)> load_file =
         [&](const QString& file) {
             if (!gl_widget_ptr) return;
-            DecodedImage img = load_jpeg_rgb(
+            DecodedImage img = load_image_rgb(
                 file.toLocal8Bit().constData());
             if (!img.ok) {
                 main_window.statusBar()->showMessage(
@@ -314,7 +314,7 @@ int main(int argc, char** argv) {
         &main_window, [&] {
             QString file = QFileDialog::getOpenFileName(
                 &main_window, "Open Image", QString(),
-                "Images (*.jpg *.jpeg);;All Files (*)");
+                "Images (*.jpg *.jpeg *.png *.bmp *.gif *.webp *.tif *.tiff);;All Files (*)");
             if (!file.isEmpty()) load_file(file);
         });
     ui.actionZoom_In->setShortcuts(
@@ -413,7 +413,7 @@ int main(int argc, char** argv) {
                 &QAction::triggered, win2, [&, win2] {
                     QString file = QFileDialog::getOpenFileName(
                         win2, "Open Image", QString(),
-                        "Images (*.jpg *.jpeg);;All Files (*)");
+                        "Images (*.jpg *.jpeg *.png *.bmp *.gif *.webp *.tif *.tiff);;All Files (*)");
                     if (!file.isEmpty()) load_file(file);
                 });
             QObject::connect(ui2->actionZoom_In,
