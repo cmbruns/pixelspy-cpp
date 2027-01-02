@@ -101,6 +101,19 @@ RawGl load_raw_gl();
 #include "recent_file.h"
 #include "version.h"
 #include "feature_toggles.h"
+#ifdef _WIN32
+#include <windows.h>
+#include <dwmapi.h>
+static void disable_window_animation(QWidget* w) {
+    HWND hwnd = reinterpret_cast<HWND>(w->winId());
+    BOOL disable = TRUE;
+    DwmSetWindowAttribute(hwnd,
+        DWMWA_TRANSITIONS_FORCEDISABLED,
+        &disable, sizeof(disable));
+}
+#else
+static void disable_window_animation(QWidget*) {}
+#endif
 #include "image_load.h"
 #include "native_gl.h"
 
